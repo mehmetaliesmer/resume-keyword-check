@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume keyword check</title>
+<style>
+  :root { --bg:#fafaf9; --fg:#1c1917; --muted:#78716c; --line:#e7e5e4; --card:#fff; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; max-width: 62ch; }
+  label { display:block; font-weight:600; font-size:13px; margin: 0 0 6px; }
+  select, textarea, button { font: inherit; }
+  select { padding: 7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); }
+  textarea { width:100%; min-height: 240px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--card); resize: vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin: 12px 0 28px; }
+  button { padding: 8px 16px; border-radius:6px; border:1px solid var(--fg); background:var(--fg); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .score { font-size: 44px; font-weight:700; line-height:1; }
+  .score small { font-size:16px; color:var(--muted); font-weight:500; }
+  table { width:100%; border-collapse: collapse; }
+  td { padding: 7px 0; border-top: 1px solid var(--line); }
+  td:last-child { text-align:right; font-variant-numeric: tabular-nums; }
+  .chips span { display:inline-block; margin: 0 6px 6px 0; padding: 2px 9px; border-radius: 99px; font-size: 13px; border:1px solid var(--line); }
+  .chips .hit { border-color:#bbf7d0; background:#f0fdf4; color:var(--ok); }
+  .chips .miss { color: var(--muted); }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  .note { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Resume keyword check</h1>
+  <p class="lead">Paste your resume as plain text and get a quick checklist: length, numbers, action verbs, basic sections and common keywords for the field you pick. Everything runs in this page. Nothing is uploaded.</p>
+
+  <label for="track">Field</label>
+  <select id="track">
+    <option value="software">Software engineering</option>
+    <option value="ai">Machine learning / AI</option>
+    <option value="frontend">Frontend / mobile</option>
+    <option value="data">Data / infrastructure</option>
+    <option value="domain">Domain expert (research, legal, finance, medical)</option>
+  </select>
+
+  <div style="height:14px"></div>
+  <label for="cv">Resume text</label>
+  <textarea id="cv" placeholder="Paste plain text here"></textarea>
+  <div class="row">
+    <button id="run">Check</button>
+    <button id="clear" class="ghost">Clear</button>
+  </div>
+
+  <div id="out" hidden>
+    <div class="card">
+      <div class="score"><span id="score">0</span><small> / 100</small></div>
+      <p class="note" style="margin:8px 0 0">A rough checklist score, not a prediction. Real applicant tracking systems and recruiters work differently, and every employer weighs things in its own way.</p>
+    </div>
+    <div class="card">
+      <h2>Checklist</h2>
+      <table>
+        <tr><td>Word count (aim for 300 to 850)</td><td id="m-words"></td></tr>
+        <tr><td>Lines with numbers or percentages</td><td id="m-metrics"></td></tr>
+        <tr><td>Distinct action verbs</td><td id="m-verbs"></td></tr>
+        <tr><td>Sections found (experience, skills, education, links)</td><td id="m-secs"></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Keywords for this field</h2>
+      <div class="chips" id="kw-hit"></div>
+      <div class="chips" id="kw-miss"></div>
+      <p class="note">List a keyword only if it is true for you. This is a prompt to check your wording, not a list to copy.</p>
+    </div>
+    <div class="card">
+      <h2>Suggestions</h2>
+      <ul id="tips"></ul>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var TRACKS = {
+    software: ["python","go","rust","java","node.js","typescript","postgresql","redis","docker","kubernetes","aws","microservices","rest api","graphql","ci/cd","git","linux","system design"],
+    ai: ["python","pytorch","tensorflow","llm","fine-tuning","rag","cuda","transformers","nlp","evaluation","prompt engineering","benchmark","machine learning","deep learning","huggingface","rlhf"],
+    frontend: ["react","typescript","javascript","next.js","html","css","tailwind","node.js","graphql","redux","jest","playwright","react native","swift","kotlin","accessibility","performance"],
+    data: ["sql","python","spark","airflow","dbt","snowflake","bigquery","aws","gcp","terraform","kubernetes","docker","etl","data pipeline","statistics","pandas","kafka","monitoring"],
+    domain: ["research","analysis","compliance","audit","clinical","litigation","financial modeling","rubric","evaluation","writing","editing","quality assurance","peer review","consulting","phd"]
+  };
+  var VERBS = ["architected","built","designed","developed","engineered","implemented","launched","led","migrated","optimized","reduced","scaled","shipped","automated","improved","delivered","deployed","evaluated","authored","analyzed","managed","created","increased"];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function has(text, kw) {
+    var safe = kw.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+    return new RegExp("(^|[^a-z0-9])" + safe + "($|[^a-z0-9])", "i").test(text);
+  }
+
+  function run() {
+    var txt = $("cv").value.trim();
+    if (txt.length < 40) { $("out").hidden = true; return; }
+    var words = txt.split(/\s+/).filter(Boolean).length;
+    var metrics = txt.split(/\n/).filter(function (l) { return /\d+(?:[.,]\d+)?\s*(?:%|x\b|ms\b|k\b|m\b|\+)|\$\s?\d/i.test(l); }).length;
+    var verbs = VERBS.filter(function (v) { return has(txt, v); });
+    var secs = [/experience|work history|employment/i, /skills|technologies|stack/i, /education|university|degree/i, /github\.com|linkedin\.com|@/i]
+      .filter(function (r) { return r.test(txt); }).length;
+    var kws = TRACKS[$("track").value];
+    var hit = kws.filter(function (k) { return has(txt, k); });
+    var miss = kws.filter(function (k) { return !has(txt, k); });
+
+    var sWords = (words >= 300 && words <= 850) ? 18 : (words >= 150 ? 10 : 4);
+    var sMetrics = Math.min(22, metrics * 4);
+    var sVerbs = Math.min(18, verbs.length * 3);
+    var sSecs = secs * 4.5;
+    var sKw = Math.min(24, Math.round(hit.length / 8 * 24));
+    var total = Math.round(Math.min(100, sWords + sMetrics + sVerbs + sSecs + sKw));
+
+    $("score").textContent = total;
+    $("m-words").textContent = words;
+    $("m-metrics").textContent = metrics;
+    $("m-verbs").textContent = verbs.length;
+    $("m-secs").textContent = secs + " / 4";
+    $("kw-hit").innerHTML = hit.length ? hit.map(function (k) { return '<span class="hit">' + esc(k) + '</span>'; }).join("") : '<span class="miss">none found</span>';
+    $("kw-miss").innerHTML = miss.slice(0, 10).map(function (k) { return '<span class="miss">' + esc(k) + '</span>'; }).join("");
+
+    var tips = [];
+    if (words < 300) tips.push("The text is short. Add what you built, with which tools, and what changed because of it.");
+    if (words > 850) tips.push("The text is long. One or two pages is usually enough.");
+    if (metrics < 4) tips.push("Few lines contain numbers. Where you have real figures (users, latency, cost, error rates), add them.");
+    if (verbs.length < 5) tips.push("Few action verbs. Starting bullets with what you did reads more clearly.");
+    if (!/github\.com|linkedin\.com/i.test(txt)) tips.push("No GitHub or LinkedIn address found. A link to public work helps reviewers.");
+    if (hit.length < 5) tips.push("Few keywords for this field. If you know these tools, name them in a plain skills section.");
+    if (!tips.length) tips.push("Nothing obvious to fix. Save it as a simple single-column PDF and read it once more for typos.");
+    $("tips").innerHTML = tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    $("out").hidden = false;
+  }
+
+  $("run").addEventListener("click", run);
+  $("clear").addEventListener("click", function () { $("cv").value = ""; $("out").hidden = true; });
+})();
+</script>
+</body>
+</html>
