@@ -5,35 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resume keyword check</title>
 <style>
-  :root { --bg:#fafaf9; --fg:#1c1917; --muted:#78716c; --line:#e7e5e4; --card:#fff; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  :root { --bg:#f4f5f7; --fg:#111827; --muted:#6b7280; --line:#e5e7eb; --card:#ffffff; --soft:#f9fafb; --ok:#047857; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.lead { color: var(--muted); margin: 0 0 24px; max-width: 62ch; }
-  label { display:block; font-weight:600; font-size:13px; margin: 0 0 6px; }
-  select, textarea, button { font: inherit; }
-  select { padding: 7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); }
-  textarea { width:100%; min-height: 240px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--card); resize: vertical; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; margin: 12px 0 28px; }
-  button { padding: 8px 16px; border-radius:6px; border:1px solid var(--fg); background:var(--fg); color:#fff; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
-  .score { font-size: 44px; font-weight:700; line-height:1; }
-  .score small { font-size:16px; color:var(--muted); font-weight:500; }
-  table { width:100%; border-collapse: collapse; }
-  td { padding: 7px 0; border-top: 1px solid var(--line); }
-  td:last-child { text-align:right; font-variant-numeric: tabular-nums; }
-  .chips span { display:inline-block; margin: 0 6px 6px 0; padding: 2px 9px; border-radius: 99px; font-size: 13px; border:1px solid var(--line); }
-  .chips .hit { border-color:#bbf7d0; background:#f0fdf4; color:var(--ok); }
-  .chips .miss { color: var(--muted); }
-  ul { margin: 6px 0 0; padding-left: 20px; }
-  .note { color: var(--muted); font-size: 13px; }
-  h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 "Segoe UI", Inter, system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 28px auto; padding: 0; background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 4px 20px rgba(15,23,42,.05); overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:center; padding:16px 28px; border-bottom:1px solid var(--line); }
+  .brand { font-family:Georgia,'Times New Roman',serif; font-size:19px; font-weight:600; letter-spacing:-.02em; color:var(--fg); text-decoration:none; }
+  .tag { font-size:11px; font-weight:600; color:#374151; background:#f3f4f6; border:1px solid var(--line); border-radius:99px; padding:3px 11px; }
+  .body { padding: 26px 28px 8px; }
+  h1 { font-family:Georgia,'Times New Roman',serif; font-weight:400; font-size:30px; line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; }
+  p.lead { color:#4b5563; margin:0 0 24px; max-width:60ch; font-size:14.5px; }
+  label { display:block; font-weight:600; font-size:12.5px; margin:0 0 6px; }
+  select, input, textarea { width:100%; font:inherit; color:var(--fg); padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  select:focus, input:focus, textarea:focus { outline:2px solid #11182722; border-color:#9ca3af; }
+  textarea { min-height:230px; resize:vertical; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px 18px; margin-bottom:22px; }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } main { margin:0; border-radius:0; border-left:0; border-right:0; } .body { padding:20px 16px 6px; } .top { padding:14px 16px; } }
+  small { display:block; color:var(--muted); font-size:12px; margin-top:4px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 26px; }
+  button { font:inherit; font-size:13px; font-weight:700; padding:10px 22px; border-radius:99px; border:1px solid var(--fg); background:var(--fg); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--fg); border-color:var(--line); font-weight:600; }
+  .band { background:var(--soft); border-top:1px solid var(--line); padding:20px 28px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:6px 18px; margin-bottom:12px; }
+  .card.pad { padding:16px 18px; }
+  h2 { font-size:10.5px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.1em; color:var(--ok); }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
+  tr:first-child td { border-top:0; }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  .muted { color:var(--muted); font-weight:400; }
+  .score { font-family:Georgia,'Times New Roman',serif; font-size:48px; line-height:1; }
+  .score small { display:inline; font-family:"Segoe UI",system-ui,sans-serif; font-size:15px; color:var(--muted); }
+  .chips span { display:inline-block; margin:0 6px 6px 0; padding:2px 10px; border-radius:99px; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:#fff; }
+  .chips .hit { border-color:#a7f3d0; background:#ecfdf5; color:var(--ok); }
+  .chips .miss { color:var(--muted); font-weight:500; }
+  ul { margin:6px 0 0; padding-left:20px; }
+  .note { color:var(--muted); font-size:12.5px; margin:8px 0 0; max-width:66ch; }
+  .foot { padding:16px 28px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+  .foot a { color:var(--fg); font-weight:600; }
 </style>
 </head>
 <body>
 <main>
+  <div class="top"><a class="brand" href="https://remoteindex.dev">&#9670; RemoteIndex</a><span class="tag">Free tool</span></div>
+  <div class="body">
   <h1>Resume keyword check</h1>
   <p class="lead">Paste your resume as plain text and get a quick checklist: length, numbers, action verbs, basic sections and common keywords for the field you pick. Everything runs in this page. Nothing is uploaded.</p>
 
@@ -54,12 +69,13 @@
     <button id="clear" class="ghost">Clear</button>
   </div>
 
-  <div id="out" hidden>
-    <div class="card">
+  </div>
+  <div id="out" hidden class="band">
+    <div class="card pad">
       <div class="score"><span id="score">0</span><small> / 100</small></div>
       <p class="note" style="margin:8px 0 0">A rough checklist score, not a prediction. Real applicant tracking systems and recruiters work differently, and every employer weighs things in its own way.</p>
     </div>
-    <div class="card">
+    <div class="card pad">
       <h2>Checklist</h2>
       <table>
         <tr><td>Word count (aim for 300 to 850)</td><td id="m-words"></td></tr>
@@ -68,17 +84,18 @@
         <tr><td>Sections found (experience, skills, education, links)</td><td id="m-secs"></td></tr>
       </table>
     </div>
-    <div class="card">
+    <div class="card pad">
       <h2>Keywords for this field</h2>
       <div class="chips" id="kw-hit"></div>
       <div class="chips" id="kw-miss"></div>
       <p class="note">List a keyword only if it is true for you. This is a prompt to check your wording, not a list to copy.</p>
     </div>
-    <div class="card">
+    <div class="card pad">
       <h2>Suggestions</h2>
       <ul id="tips"></ul>
     </div>
   </div>
+  <div class="foot">Free and open source, MIT license. Made by <a href="https://remoteindex.dev">RemoteIndex</a>.</div>
 </main>
 <script>
 (function () {
